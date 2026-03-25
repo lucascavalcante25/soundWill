@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SoundWill Web</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="header">
+        <h1>SoundWill</h1>
+        <p>Assistente vocal em tempo real</p>
+      </header>
+
+      <section class="controls">
+        <button id="toggleBtn">Iniciar microfone</button>
+        <span id="status" class="status idle">Parado</span>
+      </section>
+
+      <section class="cards">
+        <article class="card primary">
+          <h2>Agora</h2>
+          <div id="currentNote" class="big">—</div>
+        </article>
+
+        <article class="card highlight">
+          <h2>Próxima</h2>
+          <div id="nextNote" class="big">—</div>
+          <p id="nextBeat">Próx. batida: -- ms</p>
+        </article>
+
+        <article class="card">
+          <h2>Tom</h2>
+          <div id="keyName">…</div>
+        </article>
+
+        <article class="card">
+          <h2>BPM</h2>
+          <div id="bpm">0</div>
+        </article>
+      </section>
+
+      <section class="meta">
+        <div>Conf. tom: <span id="keyConf">0.00</span></div>
+        <div>Conf. batida: <span id="beatConf">0.00</span></div>
+        <div>RMS: <span id="rms">0.00000</span></div>
+      </section>
+    </main>
+
+    <script src="/static/app.js"></script>
+  </body>
+  </html>

@@ -8,7 +8,6 @@ from collections import deque
 from typing import Callable, Optional
 
 import numpy as np
-import sounddevice as sd
 
 
 class AudioRingBuffer:
@@ -86,12 +85,16 @@ class MicStream:
         device: Optional[int] = None,
         on_block: Optional[Callable[[np.ndarray], None]] = None,
     ) -> None:
+        # Import tardio para permitir uso do projeto web sem sounddevice instalado.
+        import sounddevice as sd  # type: ignore
+
+        self._sd = sd
         self.samplerate = samplerate
         self.blocksize = blocksize
         self.device = device
         self.on_block = on_block
         self.buffer: Optional[AudioRingBuffer] = None
-        self._stream: Optional[sd.InputStream] = None
+        self._stream = None
 
     def _callback(self, indata, frames, time_info, status) -> None:
         if self.buffer is not None:
@@ -103,7 +106,7 @@ class MicStream:
     def start(self, buffer_seconds: float = 8.0) -> AudioRingBuffer:
         max_samples = int(self.samplerate * buffer_seconds)
         self.buffer = AudioRingBuffer(max_samples, self.samplerate)
-        self._stream = sd.InputStream(
+        self._stream = self._sd.InputStream(
             device=self.device,
             channels=1,
             samplerate=self.samplerate,

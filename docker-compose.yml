@@ -1,0 +1,7 @@
+services:
+  soundwill-web:
+    build: .
+    container_name: soundwill-web
+    ports:
+      - "8000:8000"
+    restart: unless-stopped

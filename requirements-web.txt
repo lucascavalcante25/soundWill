@@ -1,0 +1,5 @@
+numpy>=1.23,<3
+librosa>=0.10.0
+fastapi>=0.111.0
+uvicorn>=0.30.0
+websockets>=12.0

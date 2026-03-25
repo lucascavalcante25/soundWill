@@ -78,12 +78,17 @@ class CrepePitchEstimator:
         self.model_capacity = model_capacity
         self.viterbi = viterbi
         self._crepe = None
+        self._crepe_available = True
 
     def _lazy_import(self) -> None:
-        if self._crepe is None:
-            import crepe
+        if self._crepe is None and self._crepe_available:
+            try:
+                import crepe
 
-            self._crepe = crepe
+                self._crepe = crepe
+            except Exception:
+                # Fallback para ambientes sem CREPE/TensorFlow instalado.
+                self._crepe_available = False
 
     def analyze_window(self, y: np.ndarray) -> List[PitchReading]:
         """y: mono float32. Retorna leituras ao longo da janela."""
@@ -91,23 +96,51 @@ class CrepePitchEstimator:
         y = np.asarray(y, dtype=np.float32).reshape(-1)
         if y.size < self.sr // 4:
             return []
-        # CREPE espera áudio contínuo
-        t, f, conf, _ = self._crepe.predict(
-            y,
-            self.sr,
-            model_capacity=self.model_capacity,
-            viterbi=self.viterbi,
-            step_size=self.step_ms,
-            verbose=0,
-        )
         out: List[PitchReading] = []
-        for i in range(len(t)):
-            hz = float(f[i])
-            c = float(conf[i])
-            if hz <= 0 or c < 0.2:
+
+        if self._crepe is not None:
+            # CREPE espera áudio contínuo
+            t, f, conf, _ = self._crepe.predict(
+                y,
+                self.sr,
+                model_capacity=self.model_capacity,
+                viterbi=self.viterbi,
+                step_size=self.step_ms,
+                verbose=0,
+            )
+            for i in range(len(t)):
+                hz = float(f[i])
+                c = float(conf[i])
+                if hz <= 0 or c < 0.2:
+                    continue
+                m = hz_to_midi(hz)
+                out.append(PitchReading(hz=hz, midi=m, confidence=c, time=float(t[i])))
+            return out
+
+        # Fallback leve com librosa.yin (sem dependência de TensorFlow).
+        import librosa
+
+        hop = max(128, int(self.sr * (self.step_ms / 1000.0)))
+        try:
+            f0 = librosa.yin(
+                y=y,
+                fmin=65.0,
+                fmax=1047.0,
+                sr=self.sr,
+                frame_length=2048,
+                hop_length=hop,
+            )
+        except Exception:
+            return []
+
+        for i, hz_val in enumerate(np.asarray(f0).reshape(-1)):
+            hz = float(hz_val)
+            if not np.isfinite(hz) or hz <= 0:
                 continue
-            m = hz_to_midi(hz)
-            out.append(PitchReading(hz=hz, midi=m, confidence=c, time=float(t[i])))
+            midi = hz_to_midi(hz)
+            t = float((i * hop) / self.sr)
+            # Confiança sintética para manter pipeline de suavização.
+            out.append(PitchReading(hz=hz, midi=midi, confidence=0.72, time=t))
         return out
 
     def window_summary(self, y: np.ndarray, rms_threshold: float = 0.01) -> Optional[PitchReading]:

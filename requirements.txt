@@ -1,0 +1,5 @@
+# Python 3.10+ — CREPE puxa TensorFlow (CPU). Em Apple Silicon pode ser necessário tensorflow-macos.
+numpy>=1.23,<3
+sounddevice>=0.4.6
+librosa>=0.10.0
+crepe>=0.0.12
